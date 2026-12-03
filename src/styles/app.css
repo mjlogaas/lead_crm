@@ -1,0 +1,23 @@
+/* App-level fixes: the design CSS uses fixed artboard sizes; the real app fills the viewport. */
+#root { min-height: 100dvh; }
+a { color: var(--brand-text); }
+a:hover { color: var(--slate); }
+
+.auth-page { min-height: 100dvh; }
+@media (max-width: 767px) {
+  .auth-page { padding: 16px; }
+  .auth-page .aside { display: none; }
+  .auth-page .card { padding: 24px; }
+  .auth-page .h1 { font-size: 32px; line-height: 40px; }
+}
+
+.app-crm { height: 100dvh; }
+.app-mob { width: 100%; height: 100dvh; }
+.mob-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding: 12px; }
+.mob-body > .pane { flex: 1; }
+
+.rail a.active, .rail a.active:hover { background: var(--slate); color: var(--cream); }
+.tabbar a.tab.active { background: var(--slate); color: var(--cream); }
+
+.app-pane { flex: 1; min-width: 0; }
+.app-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
