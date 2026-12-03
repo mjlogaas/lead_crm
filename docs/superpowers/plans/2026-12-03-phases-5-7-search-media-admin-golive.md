@@ -123,7 +123,7 @@ The spec implies these inputs; each line has a test in the task that owns the co
 - Test: `supabase/tests/phase5_media_test.sql`
 
 **Interfaces:**
-- Produces: `public.retry_media(media uuid) returns void`, `security definer`, active staff only, works only on rows with `status = 'failed'` and `error <> 'File too large'`; sets `status = 'pending'`, `error = null`, `created_at = now() - interval '2 minutes'` so the next sweep (which takes pending rows older than 60 s) retries it. Failed row with error exactly `File too large` is the non-retryable marker the UI checks.
+- Produces: `public.retry_media(media_id uuid) returns void`, `security definer`, active staff only, works only on rows with `status = 'failed'` and `error <> 'File too large'`; sets `status = 'pending'`, `error = null`, `created_at = now() - interval '2 minutes'` so the next sweep (which takes pending rows older than 60 s) retries it. Failed row with error exactly `File too large` is the non-retryable marker the UI checks.
 
 - [ ] **Step 1: Write the failing test.** In a transaction: as active staff, `retry_media` on a failed row makes it pending; on a `File too large` row it changes nothing; as anonymous it raises or changes nothing.
 - [ ] **Step 2: Run, expect FAIL** (function missing).

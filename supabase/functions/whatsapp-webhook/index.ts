@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const GRAPH = 'https://graph.facebook.com/v21.0'
+const MAX_MEDIA_BYTES = 20 * 1024 * 1024 // the whole file is held in memory while it uploads
 const WA_TOKEN = Deno.env.get('WA_TOKEN') ?? ''
 const WA_APP_SECRET = Deno.env.get('WA_APP_SECRET') ?? ''
 const WA_VERIFY_TOKEN = Deno.env.get('WA_VERIFY_TOKEN') ?? ''
@@ -34,6 +35,10 @@ async function storeMedia(m: NewMedia) {
     const meta = await fetch(`${GRAPH}/${m.wa_media_id}`, { headers: { Authorization: `Bearer ${WA_TOKEN}` } })
     if (!meta.ok) throw new Error(`media lookup ${meta.status}`)
     const { url, mime_type, file_size } = await meta.json()
+    if (file_size > MAX_MEDIA_BYTES) { // final: the app shows no Retry for this exact text
+      await db.from('media').update({ status: 'failed', error: 'File too large' }).eq('id', m.media_id)
+      return
+    }
     const file = await fetch(url, { headers: { Authorization: `Bearer ${WA_TOKEN}` } })
     if (!file.ok) throw new Error(`media download ${file.status}`)
     const key = `${m.conversation_id}/${m.media_id}`
