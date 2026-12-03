@@ -4,6 +4,22 @@ import { useAuth } from '../auth/AuthProvider'
 import { useIsMobile } from '../lib/useIsMobile'
 import { IconChevron, IconInbox, IconPipeline, IconSearch, IconSettings, IconSignOut, IconSound } from './icons'
 import { useInbox } from '../inbox/InboxProvider'
+import { fetchWhatsAppStatus } from '../admin/WhatsAppPage'
+
+// Admins only: true while WhatsApp has a problem. Checked on load and every 5 minutes.
+function useWhatsAppProblem(isAdmin: boolean) {
+  const [problem, setProblem] = useState(false)
+  useEffect(() => {
+    if (!isAdmin) return
+    const check = () => fetchWhatsAppStatus().then((s) => setProblem(!!s?.problem))
+    check()
+    const t = window.setInterval(check, 300_000)
+    return () => clearInterval(t)
+  }, [isAdmin])
+  return problem
+}
+
+const dot = <span aria-label="WhatsApp problem" style={{ position: 'absolute', top: 6, right: 14, width: 9, height: 9, borderRadius: 999, background: 'var(--danger)', boxShadow: '0 0 0 2px var(--surface-card)' }} />
 
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
@@ -11,7 +27,7 @@ export function initials(name: string) {
 
 const TITLES: Record<string, string> = { '/': 'Inbox', '/c': 'Inbox', '/pipeline': 'Pipeline', '/search': 'Search', '/admin': 'Admin' }
 
-function UserMenu({ compact }: { compact: boolean }) {
+function UserMenu({ compact, problem }: { compact: boolean; problem: boolean }) {
   const { profile, signOut } = useAuth()
   const { sound, setSound } = useInbox()
   const [open, setOpen] = useState(false)
@@ -49,7 +65,7 @@ function UserMenu({ compact }: { compact: boolean }) {
           </div>
           <div style={{ height: 1, background: 'var(--line)', margin: '4px 0' }} />
           {compact && profile.role === 'admin' && (
-            <Link className="menu-item" role="menuitem" to="/admin"><IconSettings />Admin</Link>
+            <Link className="menu-item" role="menuitem" to="/admin"><IconSettings />Admin{problem && <span className="warn-dot" style={{ marginLeft: 'auto' }}>WhatsApp</span>}</Link>
           )}
           <button className="menu-item" role="menuitemcheckbox" aria-checked={sound} type="button" onClick={() => setSound(!sound)}
             style={{ border: 0, background: 'transparent', font: 'inherit', width: '100%', cursor: 'pointer' }}>
@@ -72,6 +88,7 @@ export function AppShell() {
   const location = useLocation()
   const { totalUnread } = useInbox()
   const isAdmin = profile?.role === 'admin'
+  const problem = useWhatsAppProblem(isAdmin)
   const inChat = location.pathname.startsWith('/c/')
   const inboxClass = ({ isActive }: { isActive: boolean }) => (isActive || inChat ? 'active' : '')
 
@@ -87,7 +104,7 @@ export function AppShell() {
           <Link className="icon-btn plain-btn" to="/search" aria-label="Search" style={{ position: 'static', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
             <IconSearch size={20} />
           </Link>
-          <UserMenu compact />
+          <UserMenu compact problem={problem} />
         </header>
         <div className="mob-body"><Outlet /></div>
         <nav className="tabbar" aria-label="Main">
@@ -111,14 +128,14 @@ export function AppShell() {
             Unread <span className="count">{totalUnread}</span>
           </span>
         )}
-        <UserMenu compact={false} />
+        <UserMenu compact={false} problem={problem} />
       </header>
       <div className="crm-body">
         <nav className="rail" aria-label="Main">
           <NavLink to="/" end className={inboxClass}><IconInbox />Inbox</NavLink>
           <NavLink to="/pipeline"><IconPipeline />Pipeline</NavLink>
           <NavLink to="/search"><IconSearch size={20} />Search</NavLink>
-          {isAdmin && <NavLink to="/admin"><IconSettings />Admin</NavLink>}
+          {isAdmin && <NavLink to="/admin" style={{ position: 'relative' }}><IconSettings />Admin{problem && dot}</NavLink>}
         </nav>
         <Outlet />
       </div>

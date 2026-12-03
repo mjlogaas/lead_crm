@@ -9,6 +9,7 @@ import { clock, dateTime, dayLabel, sameDay } from '../lib/time'
 import { supabase } from '../lib/supabase'
 import { ImageViewer } from '../media/ImageViewer'
 import { MediaBubble } from '../media/MediaBubble'
+import { DeleteChat } from '../admin/DeleteChat'
 import { ReconnectingBanner, typeIcon, typeLabel } from './Inbox'
 
 const PAGE = 50
@@ -319,6 +320,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
             <span className="help">{[row.stage_name, ownerLabel].filter(Boolean).join(' · ')}</span>
           </div>
           {row.lead_id && <Link className="btn btn-ghost" to={`/pipeline/${row.lead_id}`} style={{ width: 'auto', height: 44, padding: '0 16px' }}>Lead</Link>}
+          {profile?.role === 'admin' && <DeleteChat conversationId={id} phone={row.phone} name={name} />}
         </header>
       ) : (
         <div className="chat-head">
@@ -329,6 +331,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
             {row.owner_name && <span className="mini-ava" style={{ width: 18, height: 18 }}>{initials(row.owner_name)}</span>}
             {ownerLabel}
           </span>
+          {profile?.role === 'admin' && <DeleteChat conversationId={id} phone={row.phone} name={name} />}
         </div>
       )}
 

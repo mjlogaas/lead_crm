@@ -8,7 +8,11 @@ import Invite from './pages/Invite'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import NoAccess from './pages/NoAccess'
-import AdminUsers from './pages/AdminUsers'
+import AdminLayout from './admin/AdminLayout'
+import UsersPage from './admin/UsersPage'
+import StagesPage from './admin/StagesPage'
+import WhatsAppPage from './admin/WhatsAppPage'
+import DataPage from './admin/DataPage'
 import Inbox from './pages/Inbox'
 import Pipeline from './pages/Pipeline'
 import Search from './pages/Search'
@@ -57,7 +61,13 @@ export default function App() {
             <Route path="pipeline" element={<Pipeline />} />
             <Route path="pipeline/:leadId" element={<Pipeline />} />
             <Route path="search" element={<Search />} />
-            <Route path="admin" element={<RequireAdmin><AdminUsers /></RequireAdmin>} />
+            <Route path="admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
+              <Route index element={<Navigate to="users" replace />} />
+              <Route path="users" element={<UsersPage />} />
+              <Route path="stages" element={<StagesPage />} />
+              <Route path="whatsapp" element={<WhatsAppPage />} />
+              <Route path="data" element={<DataPage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

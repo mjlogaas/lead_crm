@@ -1,6 +1,8 @@
 // Inbox: chat list on the left and the open chat (desktop), or one of the two full screen (mobile).
 import type { CSSProperties } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { useToast } from '../admin/Dialog'
 import { useAuth } from '../auth/AuthProvider'
 import { initials } from '../components/AppShell'
 import { IconDoc, IconMic, IconPerson, IconPhoto, IconRetry } from '../components/icons'
@@ -88,7 +90,11 @@ export default function Inbox() {
   const mobile = useIsMobile()
   const { rows } = useInbox()
   const leadId = rows.find((r) => r.conversation_id === id)?.lead_id
-  if (mobile) return id ? <Chat key={id} id={id} mobile /> : <ChatList mobile />
+  // "Chat deleted" note passed by DeleteChat when it navigates here.
+  const note = (useLocation().state as { toast?: string } | null)?.toast
+  const toast = useToast()
+  useEffect(() => { if (note) toast.show(note) }, [note]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (mobile) return id ? <Chat key={id} id={id} mobile /> : <><ChatList mobile />{toast.node}</>
   return (
     <>
       <ChatList selected={id} mobile={false} />
@@ -102,6 +108,7 @@ export default function Inbox() {
           <div className="state app-state"><p className="sub" style={{ margin: 0 }}>Select a chat to read and reply.</p></div>
         </section>
       )}
+      {toast.node}
     </>
   )
 }

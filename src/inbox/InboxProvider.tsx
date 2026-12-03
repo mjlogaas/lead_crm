@@ -106,6 +106,10 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(load, 250)
   }, [load])
 
+  const loadStages = useCallback(() => {
+    supabase.from('pipeline_stages').select('id, name, position').order('position').then(({ data }) => setStages((data ?? []) as Stage[]))
+  }, [])
+
   const setSound = useCallback((on: boolean) => {
     localStorage.setItem(SOUND_KEY, on ? '1' : '0')
     soundRef.current = on
@@ -115,7 +119,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     load()
     supabase.from('profiles').select('id, name, role, status').order('name').then(({ data }) => setStaff((data ?? []) as Staff[]))
-    supabase.from('pipeline_stages').select('id, name, position').order('position').then(({ data }) => setStages((data ?? []) as Stage[]))
+    loadStages()
     if (localStorage.getItem(SOUND_KEY) === null) {
       supabase.from('settings').select('sound_default').single().then(({ data }) => {
         if (data && localStorage.getItem(SOUND_KEY) === null) {
@@ -124,7 +128,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
         }
       })
     }
-  }, [load])
+  }, [load, loadStages])
 
   useEffect(() => {
     let down = false
@@ -153,6 +157,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pipeline_stages' }, () => { loadStages(); refresh() })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') back()
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') lost()
@@ -165,7 +170,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', back)
       supabase.removeChannel(channel)
     }
-  }, [load, refresh])
+  }, [load, refresh, loadStages])
 
   const totalUnread = useMemo(() => rows.reduce((n, r) => n + r.unread, 0), [rows])
 

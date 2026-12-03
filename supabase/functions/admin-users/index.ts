@@ -31,7 +31,15 @@ async function requireAdmin(req: Request) {
   if (error || !data.user) throw new HttpError(401, 'Not signed in.')
   const { data: me } = await admin.from('profiles').select('id, role, status').eq('id', data.user.id).single()
   if (!me || me.role !== 'admin' || me.status !== 'active') throw new HttpError(403, 'You do not have access.')
-  return me
+  return token
+}
+
+// Acts as the signed-in admin, so the lead history names them instead of "System".
+function asUser(token: string) {
+  return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  })
 }
 
 async function getProfile(userId: string) {
@@ -68,7 +76,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'Method not allowed.' })
 
   try {
-    await requireAdmin(req)
+    const token = await requireAdmin(req)
     const body = await req.json().catch(() => ({}))
     const base = redirectBase(req)
 
@@ -108,6 +116,15 @@ Deno.serve(async (req) => {
         const p = await getProfile(body.user_id)
         if (p.role === 'admin' && p.status === 'active' && !(await otherActiveAdminExists(p.id))) {
           throw new HttpError(400, 'At least one admin is required.')
+        }
+        // reassign_to present: move this user's leads first (null = Unassigned). Absent: leads keep their owner.
+        if ('reassign_to' in body) {
+          const to = body.reassign_to ? String(body.reassign_to) : null
+          if (to) {
+            const { data: t } = await admin.from('profiles').select('status').eq('id', to).maybeSingle()
+            if (!t || t.status !== 'active' || to === p.id) throw new HttpError(400, 'Choose an active agent.')
+          }
+          await check(asUser(token).from('leads').update({ owner_id: to, updated_at: new Date().toISOString() }).eq('owner_id', p.id))
         }
         await check(admin.auth.admin.updateUserById(p.id, { ban_duration: BAN_FOREVER }))
         await check(admin.from('profiles').update({ status: 'disabled' }).eq('id', p.id))
