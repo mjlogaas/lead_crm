@@ -7,10 +7,12 @@ import { IconAlert, IconArrowDown, IconBack, IconClock, IconPerson, IconRetry, I
 import { contactName, useInbox, type Message } from '../inbox/InboxProvider'
 import { clock, dateTime, dayLabel, sameDay } from '../lib/time'
 import { supabase } from '../lib/supabase'
+import { ImageViewer } from '../media/ImageViewer'
+import { MediaBubble } from '../media/MediaBubble'
 import { ReconnectingBanner, typeIcon, typeLabel } from './Inbox'
 
 const PAGE = 50
-const COLS = 'id, conversation_id, direction, type, text, status, error, sender_id, created_at'
+const COLS = 'id, conversation_id, direction, type, text, status, error, sender_id, created_at, filename:raw->document->>filename'
 const STATUS_LABEL: Record<string, string> = { sending: 'Sending', sent: 'Sent', delivered: 'Delivered', read: 'Read' }
 const draftKey = (id: string) => `crm.draft.${id}`
 
@@ -39,8 +41,8 @@ async function errorText(error: unknown) {
   return 'Could not send. Check your connection.'
 }
 
-function Bubble({ m, menuOpen, onMenu, onRetry, onDelete }: {
-  m: Message; menuOpen: boolean; onMenu: () => void; onRetry: () => void; onDelete: () => void
+function Bubble({ m, menuOpen, onMenu, onRetry, onDelete, onOpenImage }: {
+  m: Message; menuOpen: boolean; onMenu: () => void; onRetry: () => void; onDelete: () => void; onOpenImage: () => void
 }) {
   const { names } = useInbox()
   const out = m.direction === 'outbound'
@@ -49,6 +51,9 @@ function Bubble({ m, menuOpen, onMenu, onRetry, onDelete }: {
 
   let body
   if (m.type === 'text') body = <div className={failed ? 'bubble failed' : 'bubble'} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.text}</div>
+  else if (m.type === 'image' || m.type === 'audio' || m.type === 'document') body = (
+    <div className="bubble"><MediaBubble m={m} onOpenImage={onOpenImage} /></div>
+  )
   else body = (
     <div className="bubble" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--ink-muted)' }}>{media}{typeLabel(m.type)}</span>
@@ -93,6 +98,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [pill, setPill] = useState(false)
   const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<string | null>(null) // message id of the open photo
   const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? '')
   const [now, setNow] = useState(() => Date.now())
 
@@ -256,6 +262,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
 
   const name = contactName(row)
   const ownerLabel = row.owner_name ?? 'Unassigned'
+  const images = msgs.filter((x) => x.type === 'image')
 
   return (
     <section className="pane chat" aria-label={`Chat with ${name}`} style={mobile ? { flex: 1, borderRadius: 0, boxShadow: 'none' } : undefined}>
@@ -292,7 +299,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
             <Fragment key={m.id}>
               {(i === 0 || !sameDay(msgs[i - 1]!.created_at, m.created_at)) && <span className="sep">{dayLabel(m.created_at)}</span>}
               <Bubble m={m} menuOpen={menuFor === m.id} onMenu={() => setMenuFor(menuFor === m.id ? null : m.id)}
-                onRetry={() => retry(m)} onDelete={() => remove(m)} />
+                onRetry={() => retry(m)} onDelete={() => remove(m)} onOpenImage={() => setViewing(m.id)} />
             </Fragment>
           ))}
         </div>
@@ -300,6 +307,10 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
           <button className="pill-new" type="button" onClick={toBottom}>New message<IconArrowDown /></button>
         )}
       </div>
+
+      {viewing && images.some((x) => x.id === viewing) && (
+        <ImageViewer images={images} index={images.findIndex((x) => x.id === viewing)} onClose={() => setViewing(null)} />
+      )}
 
       <div className="composer" style={mobile ? { paddingBottom: 24 } : undefined}>
         {!windowOpen && (

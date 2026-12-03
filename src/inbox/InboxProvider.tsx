@@ -32,6 +32,7 @@ export type Message = {
   error: string | null
   sender_id: string | null
   created_at: string
+  filename?: string | null // documents: file name from the WhatsApp payload
 }
 
 export type Staff = { id: string; name: string; role: 'admin' | 'agent'; status: 'invited' | 'active' | 'disabled' }
@@ -142,7 +143,10 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     const channel = supabase
       .channel('crm-inbox')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (p) => {
-        const e = (p.eventType === 'DELETE' ? { eventType: 'DELETE', old: p.old } : { eventType: p.eventType, new: p.new }) as MessageEvent
+        // The realtime row carries the whole message, including raw; keep only the document file name from it.
+        const e = (p.eventType === 'DELETE'
+          ? { eventType: 'DELETE', old: p.old }
+          : { eventType: p.eventType, new: { ...p.new, raw: undefined, filename: p.new.raw?.document?.filename ?? null } }) as MessageEvent
         messageFns.current.forEach((fn) => fn(e))
         if (e.eventType === 'INSERT' && e.new.direction === 'inbound' && soundRef.current) beep()
         refresh()
