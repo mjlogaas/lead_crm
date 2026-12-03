@@ -1,6 +1,6 @@
 // One chat: header, thread (newest page first, older pages on scroll up), composer with the 24-hour window.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { initials } from '../components/AppShell'
 import { IconAlert, IconArrowDown, IconBack, IconClock, IconPerson, IconRetry, IconSend, IconTicks, IconTrash } from '../components/icons'
@@ -12,6 +12,7 @@ import { MediaBubble } from '../media/MediaBubble'
 import { ReconnectingBanner, typeIcon, typeLabel } from './Inbox'
 
 const PAGE = 50
+const MAX_JUMP_PAGES = 20
 const COLS = 'id, conversation_id, direction, type, text, status, error, sender_id, created_at, filename:raw->document->>filename'
 const STATUS_LABEL: Record<string, string> = { sending: 'Sending', sent: 'Sent', delivered: 'Delivered', read: 'Read' }
 const draftKey = (id: string) => `crm.draft.${id}`
@@ -41,8 +42,8 @@ async function errorText(error: unknown) {
   return 'Could not send. Check your connection.'
 }
 
-function Bubble({ m, menuOpen, onMenu, onRetry, onDelete, onOpenImage }: {
-  m: Message; menuOpen: boolean; onMenu: () => void; onRetry: () => void; onDelete: () => void; onOpenImage: () => void
+function Bubble({ m, flash, menuOpen, onMenu, onRetry, onDelete, onOpenImage }: {
+  m: Message; flash: boolean; menuOpen: boolean; onMenu: () => void; onRetry: () => void; onDelete: () => void; onOpenImage: () => void
 }) {
   const { names } = useInbox()
   const out = m.direction === 'outbound'
@@ -62,7 +63,7 @@ function Bubble({ m, menuOpen, onMenu, onRetry, onDelete, onOpenImage }: {
   )
 
   return (
-    <div className={out ? 'msg out' : 'msg in'}>
+    <div className={`${out ? 'msg out' : 'msg in'}${flash ? ' hit' : ''}`} data-mid={m.id}>
       {body}
       {failed ? (
         <button type="button" className="meta fail" onClick={onMenu} aria-haspopup="menu" aria-expanded={menuOpen}
@@ -99,6 +100,9 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
   const [pill, setPill] = useState(false)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [viewing, setViewing] = useState<string | null>(null) // message id of the open photo
+  const target = useSearchParams()[0].get('m') // message to open at, set by a search result
+  const [jump, setJump] = useState<string | null>(null) // loaded, waiting to be scrolled to
+  const [flash, setFlash] = useState<string | null>(null)
   const [draft, setDraft] = useState(() => localStorage.getItem(draftKey(id)) ?? '')
   const [now, setNow] = useState(() => Date.now())
 
@@ -109,16 +113,49 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
   const online = useRef(!reconnecting)
   online.current = !reconnecting
 
-  // Newest page on open.
+  // Newest page on open. With ?m=<message id> (from search) keep loading older pages until that message is in.
+  // shortcut: gives up after MAX_JUMP_PAGES pages (1000 messages) and just shows the newest page; add a
+  // "messages around" query if chats get that long.
   useEffect(() => {
-    fetchPage(id).then((page) => {
-      if (page) {
-        setMsgs(page)
-        setHasMore(page.length === PAGE)
+    let live = true
+    ;(async () => {
+      let all = await fetchPage(id)
+      if (!live) return
+      if (all) {
+        let more = all.length === PAGE
+        for (let n = 0; target && n < MAX_JUMP_PAGES && more && !all.some((m) => m.id === target); n++) {
+          const older = await fetchPage(id, all[0]!)
+          if (!live) return
+          if (!older) break
+          all = merge(all, older)
+          more = older.length === PAGE
+        }
+        if (target && all.some((m) => m.id === target)) {
+          atBottom.current = false // keeps the scroll effect from jumping to the newest message
+          setJump(target)
+        }
+        setMsgs(all)
+        setHasMore(more)
       }
       setLoaded(true)
-    })
-  }, [id])
+    })()
+    return () => { live = false }
+  }, [id, target])
+
+  // Bring the searched message into view and flash it for two seconds.
+  useLayoutEffect(() => {
+    if (!jump) return
+    const el = threadRef.current?.querySelector(`[data-mid="${jump}"]`)
+    if (!el) return
+    el.scrollIntoView({ block: 'center' })
+    setFlash(jump)
+    setJump(null)
+  }, [jump, msgs])
+  useEffect(() => {
+    if (!flash) return
+    const t = window.setTimeout(() => setFlash(null), 2000)
+    return () => clearTimeout(t)
+  }, [flash])
 
   // Keep the view at the bottom, or in place after older messages are added above.
   useLayoutEffect(() => {
@@ -298,7 +335,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
           {msgs.map((m, i) => (
             <Fragment key={m.id}>
               {(i === 0 || !sameDay(msgs[i - 1]!.created_at, m.created_at)) && <span className="sep">{dayLabel(m.created_at)}</span>}
-              <Bubble m={m} menuOpen={menuFor === m.id} onMenu={() => setMenuFor(menuFor === m.id ? null : m.id)}
+              <Bubble m={m} flash={flash === m.id} menuOpen={menuFor === m.id} onMenu={() => setMenuFor(menuFor === m.id ? null : m.id)}
                 onRetry={() => retry(m)} onDelete={() => remove(m)} onOpenImage={() => setViewing(m.id)} />
             </Fragment>
           ))}
