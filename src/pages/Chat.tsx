@@ -42,8 +42,8 @@ async function errorText(error: unknown) {
   return 'Could not send. Check your connection.'
 }
 
-function Bubble({ m, flash, menuOpen, onMenu, onRetry, onDelete, onOpenImage }: {
-  m: Message; flash: boolean; menuOpen: boolean; onMenu: () => void; onRetry: () => void; onDelete: () => void; onOpenImage: () => void
+function Bubble({ m, flash, menuOpen, onMenu, onRetry, onDelete, onOpenImage, onSettle }: {
+  m: Message; flash: boolean; menuOpen: boolean; onMenu: () => void; onRetry: () => void; onDelete: () => void; onOpenImage: () => void; onSettle: () => void
 }) {
   const { names } = useInbox()
   const out = m.direction === 'outbound'
@@ -53,7 +53,7 @@ function Bubble({ m, flash, menuOpen, onMenu, onRetry, onDelete, onOpenImage }: 
   let body
   if (m.type === 'text') body = <div className={failed ? 'bubble failed' : 'bubble'} style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.text}</div>
   else if (m.type === 'image' || m.type === 'audio' || m.type === 'document') body = (
-    <div className="bubble"><MediaBubble m={m} onOpenImage={onOpenImage} /></div>
+    <div className="bubble"><MediaBubble m={m} onOpenImage={onOpenImage} onSettle={onSettle} /></div>
   )
   else body = (
     <div className="bubble" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -187,6 +187,12 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
     if (atBottom.current) setPill(false)
     if (el.scrollTop < 80) loadOlder()
   }
+
+  // Media bubbles change height when they load; stay on the newest message if the user has not scrolled away.
+  const repin = useCallback(() => {
+    const el = threadRef.current
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight
+  }, [])
 
   function toBottom() {
     atBottom.current = true
@@ -329,14 +335,14 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
       {reconnecting && <ReconnectingBanner style={{ margin: '12px 16px 0' }} />}
 
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
-        <div className="thread" ref={threadRef} onScroll={onScroll} style={mobile ? { padding: 12 } : undefined}>
+        <div className="thread" ref={threadRef} onScroll={onScroll} onLoadCapture={repin} style={mobile ? { padding: 12 } : undefined}>
           {loadingOlder && <span className="sep">Loading...</span>}
           {!loaded && <span className="sep">Loading...</span>}
           {msgs.map((m, i) => (
             <Fragment key={m.id}>
               {(i === 0 || !sameDay(msgs[i - 1]!.created_at, m.created_at)) && <span className="sep">{dayLabel(m.created_at)}</span>}
               <Bubble m={m} flash={flash === m.id} menuOpen={menuFor === m.id} onMenu={() => setMenuFor(menuFor === m.id ? null : m.id)}
-                onRetry={() => retry(m)} onDelete={() => remove(m)} onOpenImage={() => setViewing(m.id)} />
+                onRetry={() => retry(m)} onDelete={() => remove(m)} onOpenImage={() => setViewing(m.id)} onSettle={repin} />
             </Fragment>
           ))}
         </div>

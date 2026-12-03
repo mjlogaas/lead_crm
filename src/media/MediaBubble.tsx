@@ -1,5 +1,5 @@
 // Body of a chat bubble for an image, voice note or document (flow 5).
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { IconAlert, IconDoc, IconMic, IconPhoto } from '../components/icons'
 import type { Message } from '../inbox/InboxProvider'
 import { signedUrl, useMedia } from './useMedia'
@@ -108,8 +108,10 @@ function Document({ m, storageKey, mime, bytes }: { m: Message; storageKey: stri
   )
 }
 
-export function MediaBubble({ m, onOpenImage }: { m: Message; onOpenImage: () => void }) {
+export function MediaBubble({ m, onOpenImage, onSettle }: { m: Message; onOpenImage: () => void; onSettle: () => void }) {
+  // Loading -> card/photo changes the height: let the chat keep itself pinned to the newest message.
   const { media, state, retryable, retry } = useMedia(m.id)
+  useLayoutEffect(onSettle, [state, onSettle])
   const icon = m.type === 'image' ? <IconPhoto size={16} /> : m.type === 'audio' ? <IconMic size={16} /> : <IconDoc size={16} />
 
   let body
