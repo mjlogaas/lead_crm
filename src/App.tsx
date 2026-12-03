@@ -10,6 +10,8 @@ import ResetPassword from './pages/ResetPassword'
 import Placeholder from './pages/Placeholder'
 import NoAccess from './pages/NoAccess'
 import AdminUsers from './pages/AdminUsers'
+import Inbox from './pages/Inbox'
+import { InboxProvider } from './inbox/InboxProvider'
 
 // Email links can land on any URL (e.g. the Site URL); send them to the right page once.
 function EmailLinkRedirect() {
@@ -48,8 +50,9 @@ export default function App() {
           <Route path="/invite" element={<Invite />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-            <Route index element={<Placeholder title="Inbox" phase={3} />} />
+          <Route element={<RequireAuth><InboxProvider><AppShell /></InboxProvider></RequireAuth>}>
+            <Route index element={<Inbox />} />
+            <Route path="c/:id" element={<Inbox />} />
             <Route path="pipeline" element={<Placeholder title="Pipeline" phase={4} />} />
             <Route path="search" element={<Placeholder title="Search" phase={5} />} />
             <Route path="admin" element={<RequireAdmin><AdminUsers /></RequireAdmin>} />

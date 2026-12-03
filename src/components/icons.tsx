@@ -46,3 +46,33 @@ export const IconSignOut = () => (
 export const IconChevron = ({ up = false }: { up?: boolean }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" {...base}><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
 )
+export const IconPhoto = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M20 16l-4.5-4.5L7 19.5" /></svg>
+)
+export const IconMic = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" /></svg>
+)
+export const IconDoc = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" /><path d="M14 3.5V8h4.5" /></svg>
+)
+export const IconPerson = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...base}><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></svg>
+)
+export const IconSend = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...base}><path d="M4.5 12h14M13 6l6 6-6 6" /></svg>
+)
+export const IconRetry = () => (
+  <svg className="ico" width="16" height="16" viewBox="0 0 24 24" {...base}><path d="M20 12a8 8 0 1 1-2.3-5.7" /><path d="M20 4.5v4h-4" /></svg>
+)
+export const IconTrash = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" {...base}><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>
+)
+export const IconArrowDown = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...base}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+)
+export const IconTicks = ({ read = false }: { read?: boolean }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" {...base} strokeWidth={1.8} stroke={read ? '#2e7d4f' : 'currentColor'}><path d="M2.5 12.5l4 4 8.5-9M10.5 16l.5.5 8.5-9" /></svg>
+)
+export const IconSound = ({ on }: { on: boolean }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" {...base}><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />{on ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}</svg>
+)

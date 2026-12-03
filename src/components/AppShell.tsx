@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useIsMobile } from '../lib/useIsMobile'
-import { IconChevron, IconInbox, IconPipeline, IconSearch, IconSettings, IconSignOut } from './icons'
+import { IconChevron, IconInbox, IconPipeline, IconSearch, IconSettings, IconSignOut, IconSound } from './icons'
+import { useInbox } from '../inbox/InboxProvider'
 
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
 }
 
-const TITLES: Record<string, string> = { '/': 'Inbox', '/pipeline': 'Pipeline', '/search': 'Search', '/admin': 'Admin' }
+const TITLES: Record<string, string> = { '/': 'Inbox', '/c': 'Inbox', '/pipeline': 'Pipeline', '/search': 'Search', '/admin': 'Admin' }
 
 function UserMenu({ compact }: { compact: boolean }) {
   const { profile, signOut } = useAuth()
+  const { sound, setSound } = useInbox()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const location = useLocation()
@@ -49,6 +51,10 @@ function UserMenu({ compact }: { compact: boolean }) {
           {compact && profile.role === 'admin' && (
             <Link className="menu-item" role="menuitem" to="/admin"><IconSettings />Admin</Link>
           )}
+          <button className="menu-item" role="menuitemcheckbox" aria-checked={sound} type="button" onClick={() => setSound(!sound)}
+            style={{ border: 0, background: 'transparent', font: 'inherit', width: '100%', cursor: 'pointer' }}>
+            <IconSound on={sound} />Message sound: {sound ? 'On' : 'Off'}
+          </button>
           <button className="menu-item" role="menuitem" type="button" onClick={signOut}
             style={{ border: 0, background: 'transparent', font: 'inherit', width: '100%', cursor: 'pointer' }}>
             <IconSignOut />Sign out
@@ -64,7 +70,12 @@ export function AppShell() {
   const { profile } = useAuth()
   const mobile = useIsMobile()
   const location = useLocation()
+  const { totalUnread } = useInbox()
   const isAdmin = profile?.role === 'admin'
+  const inChat = location.pathname.startsWith('/c/')
+  const inboxClass = ({ isActive }: { isActive: boolean }) => (isActive || inChat ? 'active' : '')
+
+  if (mobile && inChat) return <div className="mob app-mob"><Outlet /></div> // chat takes the whole screen
 
   if (mobile) {
     const title = TITLES['/' + location.pathname.split('/')[1]] ?? 'Sales CRM'
@@ -79,7 +90,7 @@ export function AppShell() {
         </header>
         <div className="mob-body"><Outlet /></div>
         <nav className="tabbar" aria-label="Main">
-          <NavLink className="tab" to="/" end>Inbox</NavLink>
+          <NavLink className="tab" to="/" end>Inbox{totalUnread > 0 && <span className="count" style={{ marginLeft: 6 }}>{totalUnread}</span>}</NavLink>
           <NavLink className="tab" to="/pipeline">Pipeline</NavLink>
           <NavLink className="tab" to="/search">Search</NavLink>
         </nav>
@@ -94,11 +105,16 @@ export function AppShell() {
         <Link className="search" role="search" to="/search" style={{ textDecoration: 'none', color: 'var(--ink-muted)' }}>
           <IconSearch /><span>Search messages</span>
         </Link>
+        {totalUnread > 0 && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--ink-muted)' }}>
+            Unread <span className="count">{totalUnread}</span>
+          </span>
+        )}
         <UserMenu compact={false} />
       </header>
       <div className="crm-body">
         <nav className="rail" aria-label="Main">
-          <NavLink to="/" end><IconInbox />Inbox</NavLink>
+          <NavLink to="/" end className={inboxClass}><IconInbox />Inbox</NavLink>
           <NavLink to="/pipeline"><IconPipeline />Pipeline</NavLink>
           <NavLink to="/search"><IconSearch size={20} />Search</NavLink>
           {isAdmin && <NavLink to="/admin"><IconSettings />Admin</NavLink>}
