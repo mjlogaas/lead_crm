@@ -268,6 +268,7 @@ export default function Chat({ id, mobile }: { id: string; mobile: boolean }) {
             <span className="name">{name}</span>
             <span className="help">{[row.stage_name, ownerLabel].filter(Boolean).join(' · ')}</span>
           </div>
+          {row.lead_id && <Link className="btn btn-ghost" to={`/pipeline/${row.lead_id}`} style={{ width: 'auto', height: 44, padding: '0 16px' }}>Lead</Link>}
         </header>
       ) : (
         <div className="chat-head">

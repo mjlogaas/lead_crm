@@ -75,7 +75,8 @@ export function AppShell() {
   const inChat = location.pathname.startsWith('/c/')
   const inboxClass = ({ isActive }: { isActive: boolean }) => (isActive || inChat ? 'active' : '')
 
-  if (mobile && inChat) return <div className="mob app-mob"><Outlet /></div> // chat takes the whole screen
+  // A chat or a lead takes the whole phone screen.
+  if (mobile && (inChat || /^\/pipeline\/[^/]+/.test(location.pathname))) return <div className="mob app-mob"><Outlet /></div>
 
   if (mobile) {
     const title = TITLES['/' + location.pathname.split('/')[1]] ?? 'Sales CRM'

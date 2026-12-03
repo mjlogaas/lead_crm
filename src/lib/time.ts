@@ -43,3 +43,18 @@ export function dateTime(iso: string) {
 export function sameDay(a: string, b: string) {
   return startOfDay(new Date(a)) === startOfDay(new Date(b))
 }
+
+// Time since, for pipeline cards: Just now, 3 min, 2 h, 1 d.
+export function ago(iso: string | null) {
+  if (!iso) return ''
+  const min = Math.floor((Date.now() - Date.parse(iso)) / 60_000)
+  if (min < 1) return 'Just now'
+  if (min < 60) return `${min} min`
+  if (min < 1440) return `${Math.floor(min / 60)} h`
+  return `${Math.floor(min / 1440)} d`
+}
+
+// "Today, 10:41" / "Dec 1, 16:02"
+export function whenLabel(iso: string) {
+  return `${dayLabel(iso)}, ${clock(iso)}`
+}

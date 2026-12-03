@@ -14,9 +14,12 @@ export type InboxRow = {
   last_sender_id: string | null
   unread: number
   lead_id: string | null
+  stage_id: number | null
   stage_name: string | null
   owner_id: string | null
   owner_name: string | null
+  lead_created_at: string | null
+  lost_reason: string | null
 }
 
 export type Message = {
@@ -31,6 +34,10 @@ export type Message = {
   created_at: string
 }
 
+export type Staff = { id: string; name: string; role: 'admin' | 'agent'; status: 'invited' | 'active' | 'disabled' }
+export type Stage = { id: number; name: string; position: number }
+export type LeadPatch = { stage_id?: number; owner_id?: string | null; lost_reason?: string | null }
+
 export type MessageEvent =
   | { eventType: 'INSERT' | 'UPDATE'; new: Message }
   | { eventType: 'DELETE'; old: { id: string } }
@@ -40,6 +47,10 @@ type Ctx = {
   loaded: boolean
   totalUnread: number
   names: Record<string, string>
+  staff: Staff[]
+  stages: Stage[]
+  refresh: () => void
+  updateLead: (leadId: string, patch: LeadPatch) => Promise<boolean>
   reconnecting: boolean
   sound: boolean
   setSound: (on: boolean) => void
@@ -73,7 +84,8 @@ function beep() {
 export function InboxProvider({ children }: { children: ReactNode }) {
   const [rows, setRows] = useState<InboxRow[]>([])
   const [loaded, setLoaded] = useState(false)
-  const [names, setNames] = useState<Record<string, string>>({})
+  const [staff, setStaff] = useState<Staff[]>([])
+  const [stages, setStages] = useState<Stage[]>([])
   const [reconnecting, setReconnecting] = useState(false)
   const [sound, setSoundState] = useState(() => localStorage.getItem(SOUND_KEY) === '1')
   const soundRef = useRef(sound)
@@ -101,9 +113,8 @@ export function InboxProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     load()
-    supabase.from('profiles').select('id, name').then(({ data }) => {
-      setNames(Object.fromEntries((data ?? []).map((p) => [p.id, p.name])))
-    })
+    supabase.from('profiles').select('id, name, role, status').order('name').then(({ data }) => setStaff((data ?? []) as Staff[]))
+    supabase.from('pipeline_stages').select('id, name, position').order('position').then(({ data }) => setStages((data ?? []) as Stage[]))
     if (localStorage.getItem(SOUND_KEY) === null) {
       supabase.from('settings').select('sound_default').single().then(({ data }) => {
         if (data && localStorage.getItem(SOUND_KEY) === null) {
@@ -163,8 +174,24 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     supabase.rpc('mark_read', { conversation: conversationId }).then(({ error }) => error && refresh())
   }, [refresh])
 
+  const names = useMemo(() => Object.fromEntries(staff.map((p) => [p.id, p.name])), [staff])
+
+  // Shows the change at once; puts the server's state back if the save fails.
+  const updateLead = useCallback(async (leadId: string, patch: LeadPatch) => {
+    setRows((rs) => rs.map((r) => {
+      if (r.lead_id !== leadId) return r
+      const next = { ...r, ...patch }
+      if (patch.stage_id !== undefined) next.stage_name = stages.find((s) => s.id === patch.stage_id)?.name ?? r.stage_name
+      if (patch.owner_id !== undefined) next.owner_name = patch.owner_id ? names[patch.owner_id] ?? null : null
+      return next
+    }))
+    const { error } = await supabase.from('leads').update(patch).eq('id', leadId)
+    if (error) load()
+    return !error
+  }, [stages, names, load])
+
   const value = useMemo<Ctx>(() => ({
-    rows, loaded, totalUnread, names, reconnecting, sound, setSound, markRead,
+    rows, loaded, totalUnread, names, staff, stages, refresh, updateLead, reconnecting, sound, setSound, markRead,
     onMessage: (fn) => {
       messageFns.current.add(fn)
       return () => messageFns.current.delete(fn)
@@ -173,7 +200,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       reconnectFns.current.add(fn)
       return () => reconnectFns.current.delete(fn)
     },
-  }), [rows, loaded, totalUnread, names, reconnecting, sound, setSound, markRead])
+  }), [rows, loaded, totalUnread, names, staff, stages, refresh, updateLead, reconnecting, sound, setSound, markRead])
 
   return <InboxContext.Provider value={value}>{children}</InboxContext.Provider>
 }

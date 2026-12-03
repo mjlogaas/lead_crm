@@ -11,6 +11,7 @@ import Placeholder from './pages/Placeholder'
 import NoAccess from './pages/NoAccess'
 import AdminUsers from './pages/AdminUsers'
 import Inbox from './pages/Inbox'
+import Pipeline from './pages/Pipeline'
 import { InboxProvider } from './inbox/InboxProvider'
 
 // Email links can land on any URL (e.g. the Site URL); send them to the right page once.
@@ -53,7 +54,8 @@ export default function App() {
           <Route element={<RequireAuth><InboxProvider><AppShell /></InboxProvider></RequireAuth>}>
             <Route index element={<Inbox />} />
             <Route path="c/:id" element={<Inbox />} />
-            <Route path="pipeline" element={<Placeholder title="Pipeline" phase={4} />} />
+            <Route path="pipeline" element={<Pipeline />} />
+            <Route path="pipeline/:leadId" element={<Pipeline />} />
             <Route path="search" element={<Placeholder title="Search" phase={5} />} />
             <Route path="admin" element={<RequireAdmin><AdminUsers /></RequireAdmin>} />
             <Route path="*" element={<Navigate to="/" replace />} />

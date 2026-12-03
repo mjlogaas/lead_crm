@@ -8,6 +8,7 @@ import { contactName, useInbox, type InboxRow } from '../inbox/InboxProvider'
 import { useIsMobile } from '../lib/useIsMobile'
 import { rowTime } from '../lib/time'
 import Chat from './Chat'
+import LeadDetail from '../leads/LeadDetail'
 
 const TYPE_LABEL: Record<string, string> = {
   image: 'Photo', audio: 'Voice message', document: 'Document', sticker: 'Sticker', video: 'Video',
@@ -85,12 +86,17 @@ function ChatList({ selected, mobile }: { selected?: string; mobile: boolean }) 
 export default function Inbox() {
   const { id } = useParams()
   const mobile = useIsMobile()
+  const { rows } = useInbox()
+  const leadId = rows.find((r) => r.conversation_id === id)?.lead_id
   if (mobile) return id ? <Chat key={id} id={id} mobile /> : <ChatList mobile />
   return (
     <>
       <ChatList selected={id} mobile={false} />
       {id ? (
-        <Chat key={id} id={id} mobile={false} />
+        <>
+          <Chat key={id} id={id} mobile={false} />
+          {leadId && <LeadDetail key={leadId} leadId={leadId} variant="panel" />}
+        </>
       ) : (
         <section className="pane chat" aria-label="Chat">
           <div className="state app-state"><p className="sub" style={{ margin: 0 }}>Select a chat to read and reply.</p></div>
