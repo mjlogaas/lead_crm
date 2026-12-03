@@ -1,0 +1,80 @@
+/* Crextio tokens (ds/crextio/tokens.json in the "CRM Auth Flows" design) as CSS variables, plus base rules. */
+:root {
+  /* palette */
+  --orange: #ff8a00;
+  --cream: #fff2df;
+  --slate: #2a313d;
+
+  /* surfaces */
+  --surface-page: #eeece8;
+  --surface-card: #faf8f5;
+  --surface-sunken: #f2efea;
+  --surface-inverse: var(--slate);
+  --inverse-raised: #3a4250;
+
+  /* text and lines */
+  --ink: #1f242d;
+  --ink-muted: #5f636b;
+  --on-inverse: var(--cream);
+  --inverse-muted: #a9adb5;
+  --line: #e3dfd8;
+  --field-edge: #8c877f; /* input borders; from the design CSS, not in tokens.json */
+
+  /* brand */
+  --brand: var(--orange);
+  --brand-hover: #ff9b2e;
+  --on-brand: var(--slate);
+  --brand-soft: #ffe6c4;
+  --brand-text: #a35200;
+
+  /* status */
+  --success: #2e7d4f;
+  --danger: #c23b3b;
+
+  /* type */
+  --font: "Outfit", "Urbanist", system-ui, sans-serif;
+
+  /* spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* radius */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  /* elevation */
+  --shadow-card: 0 1px 2px rgba(42, 49, 61, 0.04), 0 8px 24px rgba(42, 49, 61, 0.06);
+}
+
+[data-theme="dark"] {
+  --surface-page: #14171c;
+  --surface-card: #1e232b;
+  --surface-sunken: #181c22;
+  --surface-inverse: #2f3644;
+  --inverse-raised: #3d4555;
+  --ink: #fff2df;
+  --ink-muted: #a8a39a;
+  --line: #323946;
+  --brand-soft: #4a3216;
+  --brand-text: #ffa640;
+  --success: #6fcf97;
+  --danger: #f28b82;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--surface-page);
+  font-size: 14px;
+  line-height: 20px;
+}

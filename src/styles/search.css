@@ -1,0 +1,21 @@
+/* Search classes. Link after auth.css and chat.css. */
+.sbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 8px 0 20px;border-radius:999px;background:var(--surface-card);border:1px solid var(--field-edge);box-shadow:var(--shadow-card)}
+.sbar:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.sbar input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);outline:none}
+.sbar .clear{width:44px;height:44px;border-radius:999px;border:0;background:transparent;color:var(--ink-muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sbar .clear:hover{background:var(--surface-sunken);color:var(--ink)}
+.results{display:flex;flex-direction:column;gap:2px;padding:8px}
+.res,a.res{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:12px;border-radius:16px;text-decoration:none;color:var(--ink);align-items:start}
+a.res:hover{background:#f6f3ef;color:var(--ink)}
+a.res:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.res-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dir{height:20px;padding:0 8px;border-radius:999px;font-size:11px;line-height:20px;font-weight:500;background:var(--surface-sunken);color:var(--ink-muted)}
+.dir.staff{background:var(--brand-soft);color:var(--brand-text)}
+.snip{margin:4px 0 0;color:var(--ink);font-size:14px;line-height:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+mark{background:var(--brand-soft);color:var(--ink);border-radius:4px;padding:0 2px;font-weight:500}
+.when{font-size:11px;line-height:14px;color:var(--ink-muted);white-space:nowrap;text-align:right}
+.skel{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px}
+.skel i{display:block;border-radius:999px;background:var(--surface-sunken)}
+.state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:32px}
+.hit .bubble{box-shadow:0 0 0 3px var(--orange)}
+.hit-tag{font-size:11px;line-height:14px;font-weight:500;color:var(--brand-text)}
