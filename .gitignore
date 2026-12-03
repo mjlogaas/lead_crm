@@ -32,3 +32,6 @@ dist-ssr
 supabase/.temp
 supabase/.branches
 .netlify
+
+# Executor scratch (superpowers plans)
+.superpowers
