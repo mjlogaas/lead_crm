@@ -100,12 +100,21 @@ function History({ row }: { row: InboxRow }) {
   const { names, stages } = useInbox()
   const [events, setEvents] = useState<LeadEvent[]>([])
 
-  // Reloads whenever stage or owner changes (also when another user changes them).
+  // Reloads when the lead changes. Listens to the leads table (realtime is on for it, not for lead_events): the
+  // history row is written by a trigger in the same transaction, so it exists when the update event arrives.
+  // The optimistic row update alone fires before the save finishes and would fetch stale history.
+  const leadId = row.lead_id!
   useEffect(() => {
-    supabase.from('lead_events').select('id, actor_id, created_at, from_stage_id, to_stage_id, from_owner_id, to_owner_id')
-      .eq('lead_id', row.lead_id!).order('created_at', { ascending: false }).limit(50)
+    const load = () => supabase.from('lead_events')
+      .select('id, actor_id, created_at, from_stage_id, to_stage_id, from_owner_id, to_owner_id')
+      .eq('lead_id', leadId).order('created_at', { ascending: false }).limit(50)
       .then(({ data }) => setEvents((data ?? []) as LeadEvent[]))
-  }, [row.lead_id, row.stage_id, row.owner_id])
+    load()
+    const channel = supabase.channel(`lead-history-${leadId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'leads', filter: `id=eq.${leadId}` }, load)
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [leadId])
 
   const stage = (id: number | null) => stages.find((s) => s.id === id)?.name ?? 'a deleted stage'
   const person = (id: string | null) => (id ? names[id] ?? 'a former user' : 'Unassigned')
